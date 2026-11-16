@@ -32,3 +32,6 @@ web/dist/
 
 # Tooling lokal
 .mcp.json
+
+# Portfolio PDF generator output
+/portfolio-output/
