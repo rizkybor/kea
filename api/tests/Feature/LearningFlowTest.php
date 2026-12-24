@@ -44,7 +44,8 @@ class LearningFlowTest extends TestCase
 
         $this->assertSame(EnrollmentStatus::Completed, $enrollment->fresh()->status);
         $code = $enrollment->fresh()->certificate->code;
-        $this->assertSame(sprintf('KEA-FSWD-%s-%06d', now()->format('Y'), $enrollment->id), $code);
+        $this->assertMatchesRegularExpression(sprintf('/^KEA-FSWD-%s-[2-9A-HJKMNP-Z]{8}$/', now()->format('Y')), $code);
+        $this->assertStringNotContainsString(sprintf('%06d', $enrollment->id), $code);
 
         $this->getJson("/api/v1/certificates/verify/{$code}")
             ->assertOk()

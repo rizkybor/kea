@@ -7,8 +7,10 @@ use App\Modules\Commerce\Enums\VoucherType;
 use App\Modules\Commerce\Gateways\SimulatorGateway;
 use App\Modules\Commerce\Models\Order;
 use App\Modules\Commerce\Models\Voucher;
+use App\Modules\Identity\Models\User;
 use App\Modules\Learning\Models\Enrollment;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use Tests\Concerns\BuildsCatalog;
 use Tests\TestCase;
@@ -141,6 +143,64 @@ class CheckoutFlowTest extends TestCase
         $this->assertSame(OrderStatus::Paid, Order::where('uuid', $uuid)->first()->status);
     }
 
+    public function test_learner_cannot_use_a_one_time_voucher_on_two_pending_orders(): void
+    {
+        $voucher = Voucher::create(['code' => 'SEKALI', 'type' => VoucherType::Fixed, 'value' => 250_000]);
+        $learner = $this->user();
+        $first = $this->orderWithVoucher($learner, 'SEKALI');
+        $second = $this->orderWithVoucher($learner, 'SEKALI');
+
+        $this->payOrder($first)->assertOk();
+        $this->payOrder($second)
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'voucher_invalid')
+            ->assertJsonPath('errors.code.0', 'Voucher ini sudah pernah kamu pakai.');
+
+        $this->assertNull(Order::where('uuid', $second)->first()->payment_instruction);
+        $this->assertSame(0, $voucher->fresh()->used_count);
+    }
+
+    public function test_voucher_quota_counts_orders_waiting_for_payment(): void
+    {
+        Voucher::create(['code' => 'TERBATAS', 'type' => VoucherType::Fixed, 'value' => 250_000, 'quota' => 1]);
+        $early = $this->orderWithVoucher($this->user(), 'TERBATAS');
+        $late = $this->orderWithVoucher($this->user(), 'TERBATAS');
+
+        $this->payOrder($early)->assertOk();
+        $this->payOrder($late)
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.code.0', 'Kuota voucher sudah habis.');
+
+        $program = $this->program();
+        $cohort = $this->cohort($program);
+        Sanctum::actingAs($this->user());
+        $third = $this->postJson('/api/v1/orders', ['program' => $program->slug, 'cohort_id' => $cohort->id])->json('data.uuid');
+        $this->postJson("/api/v1/orders/{$third}/vouchers", ['code' => 'TERBATAS'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.code.0', 'Kuota voucher sudah habis.');
+    }
+
+    public function test_expired_payment_reservation_releases_voucher_quota(): void
+    {
+        Voucher::create(['code' => 'TERBATAS', 'type' => VoucherType::Fixed, 'value' => 250_000, 'quota' => 1]);
+        $abandoned = $this->orderWithVoucher($this->user(), 'TERBATAS');
+        $next = $this->orderWithVoucher($this->user(), 'TERBATAS');
+
+        $this->payOrder($abandoned)->assertOk();
+        Order::where('uuid', $abandoned)->update(['reserved_until' => now()->subMinute()]);
+
+        $this->payOrder($next)->assertOk()->assertJsonPath('data.payment_instruction.method', 'va');
+    }
+
+    public function test_voucher_deactivated_after_applying_is_rejected_at_payment(): void
+    {
+        $voucher = Voucher::create(['code' => 'PROMO', 'type' => VoucherType::Fixed, 'value' => 250_000]);
+        $uuid = $this->orderWithVoucher($this->user(), 'PROMO');
+        $voucher->update(['is_active' => false]);
+
+        $this->payOrder($uuid)->assertUnprocessable()->assertJsonPath('code', 'voucher_invalid');
+    }
+
     public function test_underpaid_settlement_does_not_mark_order_paid(): void
     {
         $program = $this->program();
@@ -187,6 +247,25 @@ class CheckoutFlowTest extends TestCase
         Sanctum::actingAs($this->user());
 
         $this->getJson("/api/v1/orders/{$uuid}")->assertForbidden();
+    }
+
+    private function orderWithVoucher(User $learner, string $voucherCode): string
+    {
+        $program = $this->program();
+        $cohort = $this->cohort($program);
+        Sanctum::actingAs($learner);
+
+        $uuid = $this->postJson('/api/v1/orders', ['program' => $program->slug, 'cohort_id' => $cohort->id])->json('data.uuid');
+        $this->postJson("/api/v1/orders/{$uuid}/vouchers", ['code' => $voucherCode])->assertOk();
+
+        return $uuid;
+    }
+
+    private function payOrder(string $uuid): TestResponse
+    {
+        Sanctum::actingAs(Order::where('uuid', $uuid)->firstOrFail()->user);
+
+        return $this->postJson("/api/v1/orders/{$uuid}/pay", ['method' => 'va', 'customer_name' => 'Sari', 'customer_phone' => '081234567890']);
     }
 
     private function pendingOrderUuid(): string

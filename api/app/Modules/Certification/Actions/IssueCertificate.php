@@ -28,10 +28,37 @@ class IssueCertificate
     }
 
     /**
-     * Format: KEA-{KODE PROGRAM}-{TAHUN}-{ID ENROLLMENT 6 DIGIT}, mis. KEA-FSWD-2026-000123.
+     * Huruf/angka yang tidak mudah tertukar saat diketik ulang (tanpa 0/O, 1/I/L).
+     */
+    private const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+
+    private const RANDOM_LENGTH = 8;
+
+    /**
+     * Format: KEA-{KODE PROGRAM}-{TAHUN}-{8 KARAKTER ACAK}, mis. KEA-FSWD-2026-7KQ4M2XA.
+     * Bagian acak (31^8 kemungkinan) mencegah kode ditebak berurutan untuk mengambil data alumni
+     * lewat halaman verifikasi publik.
      */
     private function code(Enrollment $enrollment): string
     {
-        return sprintf('KEA-%s-%s-%06d', strtoupper($enrollment->program->code), now()->format('Y'), $enrollment->id);
+        $prefix = sprintf('KEA-%s-%s-', strtoupper($enrollment->program->code), now()->format('Y'));
+
+        do {
+            $code = $prefix.$this->randomPart();
+        } while (Certificate::where('code', $code)->exists());
+
+        return $code;
+    }
+
+    private function randomPart(): string
+    {
+        $lastIndex = strlen(self::CODE_ALPHABET) - 1;
+        $characters = '';
+
+        for ($i = 0; $i < self::RANDOM_LENGTH; $i++) {
+            $characters .= self::CODE_ALPHABET[random_int(0, $lastIndex)];
+        }
+
+        return $characters;
     }
 }
