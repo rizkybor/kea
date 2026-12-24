@@ -28,7 +28,7 @@ function check() {
     </div>
     <form class="flex max-w-[640px] flex-wrap items-end gap-3" @submit.prevent="check">
       <label class="field flex-[1_1_320px]">Kode sertifikat
-        <input v-model="input" placeholder="KEA-FSWD-2026-000123" class="input font-mono uppercase" autocomplete="off" spellcheck="false">
+        <input v-model="input" placeholder="KEA-FSWD-2026-7KQ4M2XA" class="input font-mono uppercase" autocomplete="off" spellcheck="false">
       </label>
       <button type="submit" class="btn-secondary" :disabled="!input.trim()">Cek</button>
     </form>
