@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\Testimonials;
 
+use App\Filament\Concerns\RestrictsAccessToRoles;
 use App\Filament\Resources\Testimonials\Pages\ManageTestimonials;
 use App\Modules\Catalog\Models\Testimonial;
+use App\Modules\Identity\Enums\Role;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -22,6 +24,18 @@ use Filament\Tables\Table;
 
 class TestimonialResource extends Resource
 {
+    use RestrictsAccessToRoles;
+
+    /**
+     * Admin + ProgramManager.
+     *
+     * @return list<Role>
+     */
+    protected static function allowedRoles(): array
+    {
+        return [Role::ProgramManager];
+    }
+
     protected static ?string $model = Testimonial::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;

@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\LiveSessions;
 
+use App\Filament\Concerns\RestrictsAccessToRoles;
 use App\Filament\Resources\LiveSessions\Pages\CreateLiveSession;
 use App\Filament\Resources\LiveSessions\Pages\EditLiveSession;
 use App\Filament\Resources\LiveSessions\Pages\ListLiveSessions;
+use App\Modules\Identity\Enums\Role;
 use App\Modules\Learning\Models\LiveSession;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
@@ -21,6 +23,18 @@ use Filament\Tables\Table;
 
 class LiveSessionResource extends Resource
 {
+    use RestrictsAccessToRoles;
+
+    /**
+     * Admin + ProgramManager.
+     *
+     * @return list<Role>
+     */
+    protected static function allowedRoles(): array
+    {
+        return [Role::ProgramManager];
+    }
+
     protected static ?string $model = LiveSession::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;

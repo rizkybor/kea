@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\Categories;
 
+use App\Filament\Concerns\RestrictsAccessToRoles;
 use App\Filament\Resources\Categories\Pages\ManageCategories;
 use App\Modules\Catalog\Models\Category;
+use App\Modules\Identity\Enums\Role;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -18,6 +20,18 @@ use Filament\Tables\Table;
 
 class CategoryResource extends Resource
 {
+    use RestrictsAccessToRoles;
+
+    /**
+     * Admin + ProgramManager.
+     *
+     * @return list<Role>
+     */
+    protected static function allowedRoles(): array
+    {
+        return [Role::ProgramManager];
+    }
+
     protected static ?string $model = Category::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;

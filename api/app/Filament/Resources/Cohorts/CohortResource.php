@@ -2,10 +2,12 @@
 
 namespace App\Filament\Resources\Cohorts;
 
+use App\Filament\Concerns\RestrictsAccessToRoles;
 use App\Filament\Resources\Cohorts\Pages\CreateCohort;
 use App\Filament\Resources\Cohorts\Pages\EditCohort;
 use App\Filament\Resources\Cohorts\Pages\ListCohorts;
 use App\Modules\Catalog\Models\Cohort;
+use App\Modules\Identity\Enums\Role;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -28,6 +30,18 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class CohortResource extends Resource
 {
+    use RestrictsAccessToRoles;
+
+    /**
+     * Admin + ProgramManager.
+     *
+     * @return list<Role>
+     */
+    protected static function allowedRoles(): array
+    {
+        return [Role::ProgramManager];
+    }
+
     protected static ?string $model = Cohort::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\JobPostings;
 
+use App\Filament\Concerns\RestrictsAccessToRoles;
 use App\Filament\Resources\JobPostings\Pages\CreateJobPosting;
 use App\Filament\Resources\JobPostings\Pages\EditJobPosting;
 use App\Filament\Resources\JobPostings\Pages\ListJobPostings;
@@ -9,6 +10,7 @@ use App\Modules\Career\Enums\EmploymentType;
 use App\Modules\Career\Enums\JobStatus;
 use App\Modules\Career\Enums\WorkMode;
 use App\Modules\Career\Models\JobPosting;
+use App\Modules\Identity\Enums\Role;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
@@ -30,6 +32,18 @@ use UnitEnum;
 
 class JobPostingResource extends Resource
 {
+    use RestrictsAccessToRoles;
+
+    /**
+     * Admin + ProgramManager.
+     *
+     * @return list<Role>
+     */
+    protected static function allowedRoles(): array
+    {
+        return [Role::ProgramManager];
+    }
+
     protected static ?string $model = JobPosting::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBriefcase;

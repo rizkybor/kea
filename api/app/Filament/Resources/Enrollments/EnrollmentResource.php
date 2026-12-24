@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Enrollments;
 
+use App\Filament\Concerns\RestrictsAccessToRoles;
 use App\Filament\Resources\Enrollments\Pages\CreateEnrollment;
 use App\Filament\Resources\Enrollments\Pages\EditEnrollment;
 use App\Filament\Resources\Enrollments\Pages\ListEnrollments;
+use App\Modules\Identity\Enums\Role;
 use App\Modules\Learning\Enums\EnrollmentStatus;
 use App\Modules\Learning\Models\Enrollment;
 use BackedEnum;
@@ -22,6 +24,18 @@ use Filament\Tables\Table;
 
 class EnrollmentResource extends Resource
 {
+    use RestrictsAccessToRoles;
+
+    /**
+     * Admin + ProgramManager, Finance.
+     *
+     * @return list<Role>
+     */
+    protected static function allowedRoles(): array
+    {
+        return [Role::ProgramManager, Role::Finance];
+    }
+
     protected static ?string $model = Enrollment::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;

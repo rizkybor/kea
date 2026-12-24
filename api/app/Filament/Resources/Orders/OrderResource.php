@@ -2,10 +2,12 @@
 
 namespace App\Filament\Resources\Orders;
 
+use App\Filament\Concerns\RestrictsAccessToRoles;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Modules\Commerce\Enums\OrderStatus;
 use App\Modules\Commerce\Models\Order;
+use App\Modules\Identity\Enums\Role;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\RepeatableEntry;
@@ -24,6 +26,18 @@ use UnitEnum;
  */
 class OrderResource extends Resource
 {
+    use RestrictsAccessToRoles;
+
+    /**
+     * Admin + Finance.
+     *
+     * @return list<Role>
+     */
+    protected static function allowedRoles(): array
+    {
+        return [Role::Finance];
+    }
+
     protected static ?string $model = Order::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;

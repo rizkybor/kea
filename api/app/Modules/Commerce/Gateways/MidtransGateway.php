@@ -78,10 +78,19 @@ class MidtransGateway implements PaymentGateway
         );
     }
 
+    /**
+     * Tanpa server key, signature bisa dihitung siapa saja: tolak semua notifikasi.
+     */
     public function verify(Request $request): bool
     {
+        $serverKey = (string) config('payment.midtrans.server_key');
+
+        if ($serverKey === '') {
+            return false;
+        }
+
         $expected = hash('sha512',
-            $request->input('order_id').$request->input('status_code').$request->input('gross_amount').config('payment.midtrans.server_key'));
+            $request->input('order_id').$request->input('status_code').$request->input('gross_amount').$serverKey);
 
         return hash_equals($expected, (string) $request->input('signature_key'));
     }

@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\RefundRequests;
 
+use App\Filament\Concerns\RestrictsAccessToRoles;
 use App\Filament\Resources\RefundRequests\Pages\CreateRefundRequest;
 use App\Filament\Resources\RefundRequests\Pages\EditRefundRequest;
 use App\Filament\Resources\RefundRequests\Pages\ListRefundRequests;
+use App\Modules\Identity\Enums\Role;
 use App\Modules\Learning\Enums\RefundStatus;
 use App\Modules\Learning\Models\RefundRequest;
 use BackedEnum;
@@ -23,6 +25,18 @@ use Filament\Tables\Table;
 
 class RefundRequestResource extends Resource
 {
+    use RestrictsAccessToRoles;
+
+    /**
+     * Admin + Finance.
+     *
+     * @return list<Role>
+     */
+    protected static function allowedRoles(): array
+    {
+        return [Role::Finance];
+    }
+
     protected static ?string $model = RefundRequest::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;

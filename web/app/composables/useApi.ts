@@ -11,7 +11,7 @@ export function useApi() {
     return demoFetch as unknown as typeof $fetch
   }
 
-  const headers = import.meta.server ? useRequestHeaders(['cookie']) : {}
+  const headers = import.meta.server ? ssrForwardHeaders() : {}
 
   return $fetch.create({
     baseURL: '/api/v1',
@@ -33,6 +33,18 @@ export function useApi() {
       }
     },
   })
+}
+
+/**
+ * Saat SSR, request ke API dibuat oleh server Nuxt. Teruskan cookie pengunjung dan IP aslinya
+ * (X-Forwarded-For + IP socket) supaya rate limit Laravel tidak dihitung bersama untuk semua pengunjung.
+ */
+function ssrForwardHeaders(): Record<string, string> {
+  const headers: Record<string, string> = useRequestHeaders(['cookie', 'x-forwarded-for'])
+  const remoteAddress = useRequestEvent()?.node.req.socket?.remoteAddress
+  const forwardedFor = [headers['x-forwarded-for'], remoteAddress].filter(Boolean).join(', ')
+  if (forwardedFor) headers['x-forwarded-for'] = forwardedFor
+  return headers
 }
 
 function readXsrfCookie(): string | null {

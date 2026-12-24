@@ -2,8 +2,10 @@
 
 namespace App\Filament\Resources\Companies;
 
+use App\Filament\Concerns\RestrictsAccessToRoles;
 use App\Filament\Resources\Companies\Pages\ManageCompanies;
 use App\Modules\Career\Models\Company;
+use App\Modules\Identity\Enums\Role;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -21,6 +23,18 @@ use Filament\Tables\Table;
 
 class CompanyResource extends Resource
 {
+    use RestrictsAccessToRoles;
+
+    /**
+     * Admin + ProgramManager.
+     *
+     * @return list<Role>
+     */
+    protected static function allowedRoles(): array
+    {
+        return [Role::ProgramManager];
+    }
+
     protected static ?string $model = Company::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;

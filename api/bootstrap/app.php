@@ -20,7 +20,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
-        $middleware->trustProxies(at: '*');
+        // Proxy tepercaya diatur lewat config app.trusted_proxies (AppServiceProvider).
+        // API tidak punya halaman login: tamu dapat 401 JSON, bukan redirect ke route [login].
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/admin/login');
         $middleware->alias(['role' => RoleMiddleware::class]);
         $middleware->validateCsrfTokens(except: ['api/v1/webhooks/*']);
     })
