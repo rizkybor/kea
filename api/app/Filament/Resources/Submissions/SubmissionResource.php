@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Submissions;
 
+use App\Filament\Concerns\RestrictsAccessToRoles;
 use App\Filament\Resources\Submissions\Pages\ListSubmissions;
+use App\Modules\Identity\Enums\Role;
 use App\Modules\Learning\Actions\GradeSubmission;
 use App\Modules\Learning\Enums\SubmissionStatus;
 use App\Modules\Learning\Models\Submission;
@@ -24,6 +26,18 @@ use UnitEnum;
  */
 class SubmissionResource extends Resource
 {
+    use RestrictsAccessToRoles;
+
+    /**
+     * Admin + ProgramManager.
+     *
+     * @return list<Role>
+     */
+    protected static function allowedRoles(): array
+    {
+        return [Role::ProgramManager];
+    }
+
     protected static ?string $model = Submission::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentCheck;

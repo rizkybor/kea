@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\JobApplications;
 
+use App\Filament\Concerns\RestrictsAccessToRoles;
 use App\Filament\Resources\JobApplications\Pages\ListJobApplications;
 use App\Modules\Career\Enums\ApplicationStatus;
 use App\Modules\Career\Models\JobApplication;
+use App\Modules\Identity\Enums\Role;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -23,6 +25,18 @@ use UnitEnum;
  */
 class JobApplicationResource extends Resource
 {
+    use RestrictsAccessToRoles;
+
+    /**
+     * Admin + ProgramManager.
+     *
+     * @return list<Role>
+     */
+    protected static function allowedRoles(): array
+    {
+        return [Role::ProgramManager];
+    }
+
     protected static ?string $model = JobApplication::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserGroup;

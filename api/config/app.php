@@ -60,6 +60,14 @@ return [
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
 
     /*
+    | Proxy yang header X-Forwarded-For-nya dipercaya (IP/CIDR, dipisah koma). Default hanya
+    | localhost: SSR Nuxt memanggil API lewat listener internal 127.0.0.1. Di belakang Cloudflare,
+    | tambahkan range IP Cloudflare (https://www.cloudflare.com/ips/). Jangan pakai "*": klien
+    | bisa memalsukan IP-nya dan menembus rate limit.
+    */
+    'trusted_proxies' => env('TRUSTED_PROXIES', '127.0.0.1,::1'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------

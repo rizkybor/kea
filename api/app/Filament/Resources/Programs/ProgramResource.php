@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Programs;
 
+use App\Filament\Concerns\RestrictsAccessToRoles;
 use App\Filament\Resources\Programs\Pages\CreateProgram;
 use App\Filament\Resources\Programs\Pages\EditProgram;
 use App\Filament\Resources\Programs\Pages\ListPrograms;
@@ -9,6 +10,7 @@ use App\Filament\Resources\Programs\RelationManagers\SectionsRelationManager;
 use App\Modules\Career\Enums\CareerTrack;
 use App\Modules\Catalog\Enums\ProgramType;
 use App\Modules\Catalog\Models\Program;
+use App\Modules\Identity\Enums\Role;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -37,6 +39,18 @@ use UnitEnum;
 
 class ProgramResource extends Resource
 {
+    use RestrictsAccessToRoles;
+
+    /**
+     * Admin + ProgramManager.
+     *
+     * @return list<Role>
+     */
+    protected static function allowedRoles(): array
+    {
+        return [Role::ProgramManager];
+    }
+
     protected static ?string $model = Program::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;

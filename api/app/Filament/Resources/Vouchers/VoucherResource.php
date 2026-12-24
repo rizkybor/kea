@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Vouchers;
 
+use App\Filament\Concerns\RestrictsAccessToRoles;
 use App\Filament\Resources\Vouchers\Pages\ManageVouchers;
 use App\Modules\Commerce\Enums\VoucherType;
 use App\Modules\Commerce\Models\Voucher;
+use App\Modules\Identity\Enums\Role;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -23,6 +25,18 @@ use Filament\Tables\Table;
 
 class VoucherResource extends Resource
 {
+    use RestrictsAccessToRoles;
+
+    /**
+     * Admin + Finance.
+     *
+     * @return list<Role>
+     */
+    protected static function allowedRoles(): array
+    {
+        return [Role::Finance];
+    }
+
     protected static ?string $model = Voucher::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;

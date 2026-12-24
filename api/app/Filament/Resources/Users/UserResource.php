@@ -2,9 +2,11 @@
 
 namespace App\Filament\Resources\Users;
 
+use App\Filament\Concerns\RestrictsAccessToRoles;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
+use App\Modules\Identity\Enums\Role;
 use App\Modules\Identity\Models\User;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
@@ -27,6 +29,18 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class UserResource extends Resource
 {
+    use RestrictsAccessToRoles;
+
+    /**
+     * Admin saja.
+     *
+     * @return list<Role>
+     */
+    protected static function allowedRoles(): array
+    {
+        return [];
+    }
+
     protected static ?string $model = User::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;

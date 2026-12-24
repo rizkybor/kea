@@ -1,8 +1,5 @@
 /**
- * Proxy same-origin ke Laravel supaya cookie sesi Sanctum + CSRF bekerja seperti di produksi
- * (di produksi Nginx yang meneruskan /api dan /sanctum langsung ke PHP-FPM).
+ * Proxy same-origin ke Laravel (di produksi Nginx meneruskan /api dan /sanctum langsung ke PHP-FPM;
+ * route ini tetap dipakai oleh SSR dan dev server). Lihat server/utils/proxyToApi.ts.
  */
-export default defineEventHandler((event) => {
-  const { apiOrigin } = useRuntimeConfig(event)
-  return proxyRequest(event, apiOrigin + event.path)
-})
+export default defineEventHandler(event => proxyToApi(event))

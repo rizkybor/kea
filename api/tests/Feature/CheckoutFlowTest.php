@@ -118,6 +118,29 @@ class CheckoutFlowTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_midtrans_webhook_is_rejected_when_server_key_is_not_configured(): void
+    {
+        config(['payment.midtrans.server_key' => null]);
+        $uuid = $this->pendingOrderUuid();
+
+        $this->postJson('/api/v1/webhooks/midtrans', $this->midtransSettlement($uuid, serverKey: ''))
+            ->assertForbidden();
+
+        $this->assertSame(OrderStatus::Pending, Order::where('uuid', $uuid)->first()->status);
+        $this->assertSame(0, Enrollment::count());
+    }
+
+    public function test_midtrans_webhook_signed_with_server_key_marks_order_paid(): void
+    {
+        config(['payment.midtrans.server_key' => 'SB-Mid-server-test']);
+        $uuid = $this->pendingOrderUuid();
+
+        $this->postJson('/api/v1/webhooks/midtrans', $this->midtransSettlement($uuid, serverKey: 'SB-Mid-server-test'))
+            ->assertOk();
+
+        $this->assertSame(OrderStatus::Paid, Order::where('uuid', $uuid)->first()->status);
+    }
+
     public function test_underpaid_settlement_does_not_mark_order_paid(): void
     {
         $program = $this->program();
@@ -164,5 +187,32 @@ class CheckoutFlowTest extends TestCase
         Sanctum::actingAs($this->user());
 
         $this->getJson("/api/v1/orders/{$uuid}")->assertForbidden();
+    }
+
+    private function pendingOrderUuid(): string
+    {
+        $program = $this->program();
+        $cohort = $this->cohort($program);
+        Sanctum::actingAs($this->user());
+
+        return $this->postJson('/api/v1/orders', ['program' => $program->slug, 'cohort_id' => $cohort->id])->json('data.uuid');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function midtransSettlement(string $orderUuid, string $serverKey): array
+    {
+        $grossAmount = Order::where('uuid', $orderUuid)->firstOrFail()->total.'.00';
+
+        return [
+            'order_id' => $orderUuid,
+            'transaction_id' => 'tx-'.$orderUuid,
+            'status_code' => '200',
+            'gross_amount' => $grossAmount,
+            'transaction_status' => 'settlement',
+            'payment_type' => 'qris',
+            'signature_key' => hash('sha512', $orderUuid.'200'.$grossAmount.$serverKey),
+        ];
     }
 }
